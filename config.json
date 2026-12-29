@@ -1,0 +1,33 @@
+{
+  "search": {
+    "keywords": ["c++ qt", "qt developer", "hmi developer", "c++ developer"],
+    "locations": ["bangalore"],
+    "experience_years": 4,
+    "freshness_days": 7,
+    "work_modes": [],
+    "salary_ranges": ["10to15", "15to25", "25to50", "50to75", "75to100"],
+    "company_types": []
+  },
+
+  "filters": {
+    "skills": ["c++", "qt", "qml", "c++11", "linux", "embedded", "hmi", "automotive", "infotainment", "can protocol", "python", "git", "jenkins", "unit testing"],
+    "must_include_any": ["c++", "qt", "qml"],
+    "title_must_include_any": [],
+    "exclude_keywords": ["intern", "unpaid"],
+    "exclude_companies": [],
+    "min_salary_lpa": 10,
+    "include_undisclosed_salary": true,
+    "apply_type": "all",
+    "min_match_score": 0
+  },
+
+  "run": {
+    "pages_per_search": 2,
+    "max_jobs": 200,
+    "delay_seconds": [3, 7],
+    "show_browser": false,
+    "only_new_jobs": true,
+    "output_dir": "output",
+    "database": "data/jobs.db"
+  }
+}

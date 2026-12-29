@@ -1,0 +1,52 @@
+name: Bug report
+description: A search fails, results look wrong, or a scheduled run misbehaves
+labels: [bug]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Search (fetching jobs from Naukri)
+        - Filters / match score
+        - HTML or Excel report
+        - mark / list commands
+        - Scheduled runs / notifications
+        - Config validation
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Set keywords to ["c++ developer"] and locations to ["bangalore"]
+        2. Run `python main.py search`
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. actual result
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant part of config.json
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Command output or logs/scheduled.log
+      description: Remove anything personal before posting.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: OS and Python version
+      placeholder: "Windows 11, Python 3.8.3"
+    validations:
+      required: true

@@ -2,6 +2,9 @@ version: 2
 updates:
   - package-ecosystem: pip
     directory: /
+    # Only propose a change when a new release falls outside the allowed range in requirements.txt,
+    # instead of raising minimum versions (which would drop Python versions users still run).
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: monthly
   - package-ecosystem: github-actions

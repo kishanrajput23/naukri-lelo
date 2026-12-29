@@ -52,7 +52,7 @@ These keep the tool safe for its users, so pull requests that break them won't b
 
 ## Project Structure
 
-See the **Folder structure** section of the [README](README.md). In short:
+See the **Project structure** section of the [README](README.md). In more detail:
 
 | File | Responsibility |
 |---|---|

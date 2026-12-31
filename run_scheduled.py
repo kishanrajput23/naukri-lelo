@@ -20,14 +20,15 @@ MAX_LOG_BYTES = 1_000_000
 sys.path.insert(0, str(ROOT))
 
 
-def notify(title: str, message: str, open_path: Path = None) -> None:
+def notify(title: str, message: str, open_path: Path = None, silent: bool = False) -> None:
     """Show a Windows toast. Failures are ignored: notifications are a convenience only."""
     def esc(s):
         return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace('"', "&quot;").replace("'", "''"))
     launch = f' activationType="protocol" launch="{esc(open_path.resolve().as_uri())}"' if open_path else ""
     xml = (f'<toast{launch}><visual><binding template="ToastGeneric">'
-           f"<text>{esc(title)}</text><text>{esc(message)}</text></binding></visual></toast>")
+           f"<text>{esc(title)}</text><text>{esc(message)}</text></binding></visual>"
+           + ('<audio silent="true"/>' if silent else "") + "</toast>")
     script = (
         "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime] | Out-Null;"
         "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType=WindowsRuntime] | Out-Null;"
@@ -50,6 +51,11 @@ def main() -> int:
     if log_path.exists() and log_path.stat().st_size > MAX_LOG_BYTES:
         log_path.replace(LOG_DIR / "scheduled.old.log")
 
+    # Log the start right away, so a run that is interrupted (sleep, time limit) still leaves a trace.
+    started = datetime.now()
+    with open(log_path, "a", encoding="utf-8") as fh:
+        fh.write(f"\n----- {started:%Y-%m-%d %H:%M:%S}  run started\n")
+
     buf = io.StringIO()
     code = 1
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
@@ -59,9 +65,10 @@ def main() -> int:
         except BaseException:
             traceback.print_exc()
     output = buf.getvalue()
+    took = int((datetime.now() - started).total_seconds())
 
     with open(log_path, "a", encoding="utf-8") as fh:
-        fh.write(f"\n===== {datetime.now():%Y-%m-%d %H:%M:%S}  exit={code} =====\n{output}")
+        fh.write(f"===== {datetime.now():%Y-%m-%d %H:%M:%S}  exit={code}  took={took}s =====\n{output}")
 
     reports = re.findall(r"^\s+(.+\.html)\s*$", output, flags=re.M)
     m = re.search(r"^(\d+) job\(s\) to review", output, flags=re.M)
@@ -73,6 +80,11 @@ def main() -> int:
         if not latest.exists():
             latest = Path(reports[-1])
         notify("Naukri Lelo", f"{new_jobs} new job(s) found. Click to open the list.", latest)
+    elif code == 0 and m:
+        checked = re.search(r"fetched (\d+) unique", output)
+        detail = f" ({checked.group(1)} jobs checked)" if checked else ""
+        latest = ROOT / "output" / "latest.html"
+        notify("Naukri Lelo", f"No new jobs this time{detail}.", latest if latest.exists() else None, silent=True)
     elif code != 0:
         reason = "Naukri blocked the search for now" if "denied access" in output else "Search failed"
         notify("Naukri Lelo", f"{reason}. See logs\\scheduled.log", log_path)

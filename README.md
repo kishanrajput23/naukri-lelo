@@ -89,8 +89,9 @@ Matching respects word boundaries (`java` doesn't match `javascript`) and handle
 Start-ScheduledTask -TaskName 'Naukri Lelo'     # run once now
 ```
 
-Runs happen silently in the background, and a Windows notification opens `output\latest.html` when new jobs are
-found. Logs go to `logs\scheduled.log`. Run `.\schedule.ps1` again after changing its options; `config.json`
+Runs happen silently in the background. A Windows notification opens `output\latest.html` when new jobs are
+found, and a quiet one says "No new jobs this time" otherwise. Logs go to `logs\scheduled.log`, with the start
+time and duration of every run. Run `.\schedule.ps1` again after changing its options; `config.json`
 changes apply on the next run.
 
 - **Asleep or off:** missed runs are caught up once after the laptop wakes, and later runs that day still happen.

@@ -6,7 +6,7 @@ from pathlib import Path
 from main import _job_ids
 from naukri_lelo.config import ConfigError, parse_config
 from naukri_lelo.jobs import apply_filters, contains_term, parse_job, rejection_reason
-from naukri_lelo.report import write_reports
+from naukri_lelo.report import read_excel_statuses, write_reports
 from naukri_lelo.search import build_search_url, is_search_response, slugify
 from naukri_lelo.storage import JobStore
 
@@ -163,6 +163,25 @@ class StorageAndCliTests(unittest.TestCase):
             rules = [r for cf in ws.conditional_formatting for r in cf.rules]
             self.assertEqual(len(rules), 2)
             self.assertTrue(all(r.dxf.fill.bgColor.rgb.endswith(("C6EFCE", "E7E7E7")) for r in rules))
+    def test_excel_marks_sync_to_database(self):
+        from openpyxl import load_workbook
+        other = dict(RAW, jobId="281226500999", title="Qt Developer")
+        with tempfile.TemporaryDirectory() as d, JobStore(Path(d) / "jobs.db") as store:
+            jobs = [parse_job(RAW), parse_job(other), parse_job(dict(RAW, jobId="281226500777"))]
+            store.upsert(jobs)
+            xlsx = write_reports(jobs, Path(d), "x")[1]
+            wb = load_workbook(xlsx); ws = wb.active; col = ws.max_column
+            ws.cell(row=2, column=col, value="Applied")
+            ws.cell(row=3, column=col, value="Not interested")
+            wb.save(xlsx)
+
+            statuses, skipped = read_excel_statuses(Path(d))
+            self.assertEqual(statuses, {"281226500853": "applied", "281226500999": "ignored"})
+            self.assertEqual(skipped, [])
+            self.assertEqual(store.sync_statuses(statuses), 2)
+            self.assertEqual(store.sync_statuses(statuses), 0)
+            self.assertEqual(store.statuses(["281226500777"]), {"281226500777": "new"})
+
     def test_mark_status(self):
         with tempfile.TemporaryDirectory() as d, JobStore(Path(d) / "jobs.db") as store:
             store.upsert([parse_job(RAW)])

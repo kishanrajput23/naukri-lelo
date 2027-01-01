@@ -75,6 +75,21 @@ class JobStore:
         self.conn.commit()
         return updated, missing
 
+    def sync_statuses(self, statuses: Dict[str, str]) -> int:
+        """Apply {job_id: status} for known jobs whose status differs. Returns how many changed."""
+        now = datetime.now().isoformat(timespec="seconds")
+        changed = 0
+        for job_id, status in statuses.items():
+            if status not in STATUSES:
+                continue
+            cur = self.conn.execute(
+                "UPDATE jobs SET status = ?, status_changed = ? WHERE job_id = ? AND status != ?",
+                (status, now, job_id, status),
+            )
+            changed += cur.rowcount
+        self.conn.commit()
+        return changed
+
     def list_jobs(self, status: str) -> List[Tuple[Job, str, str]]:
         rows = self.conn.execute(
             "SELECT data, first_seen, COALESCE(status_changed, '') FROM jobs WHERE status = ? "

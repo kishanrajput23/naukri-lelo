@@ -45,7 +45,9 @@ python -m playwright install chromium
 
 Each run saves `output\<YYYY-MM-DD>\jobs_<HHMM>.html` and `.xlsx` and refreshes `output\latest.html`. Runs with no
 new jobs don't create files. A job is shown only once even if you don't mark it; marking is optional and only
-needed for a permanent record. The Excel **Status** column is for your own tracking and is not read back.
+needed for a permanent record. Marking can be done with the `mark` command or with the Excel **Status** column:
+each run reads Applied / Not interested from the last 30 days of Excel reports (save the file first). Clearing a
+Status in Excel doesn't unmark a job; use `mark new` for that.
 
 ## Configuration
 

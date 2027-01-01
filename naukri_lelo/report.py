@@ -5,9 +5,9 @@ from __future__ import annotations
 import csv
 import html
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from .jobs import Job
 
@@ -101,6 +101,51 @@ def write_excel(jobs: Sequence[Job], path: Path) -> Optional[Path]:
     add_status_column(ws, len(jobs))
     wb.save(str(path))
     return path
+
+
+EXCEL_STATUS_MAP = {"applied": "applied", "not interested": "ignored"}
+
+
+def read_excel_statuses(output_dir: Path, days: int = 30) -> Tuple[Dict[str, str], List[str]]:
+    """Read the Status column from the report Excel files of the last `days` days.
+
+    Returns ({job_id: "applied" | "ignored"}, [files that could not be read]). Blank statuses are ignored,
+    and newer files win when the same job appears in more than one.
+    """
+    try:
+        from openpyxl import load_workbook
+    except ImportError:
+        return {}, []
+    cutoff = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+    files = sorted(p for p in Path(output_dir).glob("*/jobs_*.xlsx") if p.parent.name >= cutoff)
+    statuses: Dict[str, str] = {}
+    skipped: List[str] = []
+    for path in files:
+        try:
+            wb = load_workbook(str(path), read_only=True, data_only=True)
+        except Exception:
+            skipped.append(str(path))
+            continue
+        try:
+            rows = wb.active.iter_rows(values_only=True)
+            header = [str(h).strip() if h is not None else "" for h in next(rows, [])]
+            if "Job ID" not in header or "Status" not in header:
+                continue
+            id_col, status_col = header.index("Job ID"), header.index("Status")
+            for row in rows:
+                if row is None or len(row) <= max(id_col, status_col):
+                    continue
+                status = EXCEL_STATUS_MAP.get(str(row[status_col] or "").strip().lower())
+                job_id = str(row[id_col] or "").strip()
+                if job_id.endswith(".0"):
+                    job_id = job_id[:-2]
+                if status and job_id:
+                    statuses[job_id] = status
+        except Exception:
+            skipped.append(str(path))
+        finally:
+            wb.close()
+    return statuses, skipped
 
 
 def write_csv(jobs: Sequence[Job], path: Path) -> Path:

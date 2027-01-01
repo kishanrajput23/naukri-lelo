@@ -16,11 +16,21 @@ from typing import List
 
 from naukri_lelo.config import ConfigError, load_config
 from naukri_lelo.jobs import Job, apply_filters
-from naukri_lelo.report import write_reports
+from naukri_lelo.report import read_excel_statuses, write_reports
 from naukri_lelo.search import BlockedError, NaukriSearcher, dedupe
 from naukri_lelo.storage import STATUSES, JobStore
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "config.json"
+
+
+def sync_excel_marks(cfg, store: JobStore) -> None:
+    """Copy Applied / Not interested choices from recent Excel reports into the database."""
+    statuses, skipped = read_excel_statuses(cfg.resolve(cfg.run.output_dir))
+    changed = store.sync_statuses(statuses)
+    if changed:
+        print(f"Synced {changed} mark(s) from Excel reports.")
+    for path in skipped:
+        print(f"  ! Could not read {path} (close it in Excel if it's open); its marks will sync next time.")
 
 
 def cmd_search(args) -> int:
@@ -61,6 +71,7 @@ def cmd_search(args) -> int:
     )
 
     with JobStore(cfg.resolve(cfg.run.database)) as store:
+        sync_excel_marks(cfg, store)
         status = store.statuses(j.job_id for j in matched)
         done = [j for j in matched if status.get(j.job_id) in ("applied", "ignored")]
         seen_before = [j for j in matched if status.get(j.job_id) == "new"]
@@ -121,6 +132,7 @@ def cmd_mark(args) -> int:
 def cmd_list(args) -> int:
     cfg = load_config(args.config)
     with JobStore(cfg.resolve(cfg.run.database)) as store:
+        sync_excel_marks(cfg, store)
         rows = store.list_jobs(args.status)
     if not rows:
         print(f"No jobs with status '{args.status}'.")
